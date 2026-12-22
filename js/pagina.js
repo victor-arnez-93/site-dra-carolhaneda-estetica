@@ -71,9 +71,18 @@
   $$('video').forEach(function(v){v.muted=true;if(calmo){v.autoplay=false;v.controls=!v.matches('.capa,.cena')}iv.observe(v)});
   // celular em economia de bateria bloqueia o autoplay: tenta de novo no primeiro toque
   if(!calmo)addEventListener('pointerdown',function(){$$('video').forEach(function(v){var r=v.getBoundingClientRect();if(v.paused&&r.bottom>0&&r.top<innerHeight){var p=v.play();if(p)p.catch(function(){})}})},{once:true});
-  var fx=$('.fixa'),fora=new Set(),ok=0;
-  var f=function(){fx.classList.toggle('on',ok&&!fora.size)};
-  new IntersectionObserver(function(es){ok=!es[0].isIntersecting;f()}).observe($('[data-topo]'));
-  var ib=new IntersectionObserver(function(es){es.forEach(function(e){e.isIntersecting?fora.add(e.target):fora.delete(e.target)});f()},{rootMargin:'-84% 0px 0px 0px'});
-  $$('.comp,.pedido .btn,.men .btn,[data-semfixa]').forEach(function(e){ib.observe(e)}); // a barra some quando ficaria sobre um rosto
+  // justificado sem buracos: mede o maior espaço entre palavras e ajusta de leve letra e tamanho até fechar
+  function vao(e){var fs=parseFloat(getComputedStyle(e).fontSize),w=D.createTreeWalker(e,4),r=D.createRange(),t,m=0;while(t=w.nextNode())for(var i=0;i<t.length;i++)if(t.data[i]===' '){r.setStart(t,i);r.setEnd(t,i+1);var q=r.getClientRects();for(var k=0;k<q.length;k++)m=Math.max(m,q[k].width/fs)}return m}
+  function justifica(lista){lista.forEach(function(e){if(!e.offsetWidth)return;e.style.fontSize=e.style.letterSpacing=e.style.textAlign='';if(getComputedStyle(e).textAlign!=='justify')return;
+    var base=parseFloat(getComputedStyle(e).fontSize),ml=9,mt=null;
+    [1,.98,1.02,.96,1.04,.94].some(function(t){return[0,.008,-.008,.016,-.014,.024,-.02].some(function(l){e.style.fontSize=t===1?'':base*t+'px';e.style.letterSpacing=l?l+'em':'';var v=vao(e);if(v<ml-.01){ml=v;mt=[t,l]}return v<.4})});
+    e.style.fontSize=mt[0]===1?'':base*mt[0]+'px';e.style.letterSpacing=mt[1]?mt[1]+'em':'';if(ml>.68){e.style.fontSize=e.style.letterSpacing='';e.style.textAlign=e.closest('.meio')?'center':'left'}})}
+  var jus=$$('p,.lk small,.op small'),lg=innerWidth,todos=function(){justifica(jus);mede();rola()};
+  if(D.fonts)D.fonts.ready.then(todos);else todos();
+  addEventListener('resize',function(){if(innerWidth!==lg){lg=innerWidth;todos()}});
+  $$('details').forEach(function(d){d.addEventListener('toggle',function(){if(d.open)justifica($$('p',d))})});
+  // WhatsApp e voltar ao topo aparecem depois da abertura e ficam até o fim da página
+  var fx=$('.fixa');
+  new IntersectionObserver(function(es){fx.classList.toggle('on',!es[0].isIntersecting)}).observe($('[data-topo]'));
+  $('.topo',fx).addEventListener('click',function(e){e.preventDefault();scrollTo({top:0,behavior:calmo?'auto':'smooth'})});
 })();
